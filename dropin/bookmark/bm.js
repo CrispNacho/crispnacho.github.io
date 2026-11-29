@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const LEAD_MS = 30, RETRY_GAP_MS = 150, RETRY_FOR_MS = 90000, KEEPALIVE_MS = 180000;
   const PERSON_KEY = 'dih-bm-person';
 
@@ -252,12 +252,10 @@
     if (!doc || !doc.body) return;
     const text = doc.body.innerText || '';
     if (/signin|login/i.test(url)) { barMsg('The site wants you to log in – log in here, then go back and Arm again.', '#9b1c1c'); return; }
-    if (handling) { // already ticked; the person has moved on (e.g. pressed Next) – offer to leave the frame
-      const go = document.createElement('button');
-      go.textContent = 'Open full page';
-      go.style.cssText = 'font:700 14px system-ui;border:0;border-radius:8px;padding:6px 10px;background:#fff;color:#0f766e;cursor:pointer;';
-      go.onclick = () => { location.href = url; };
-      barMsg('Spot held ✓ – carry on below, or', '#11592c', go);
+    if (handling) {
+      // Already ticked and the person pressed Next. Stay in this frame: the fees/payment pages are answers to
+      // a form submission, so reopening their address outside the frame just bounces back to the start.
+      barMsg('Spot held ✓ – finish checking out right here.', '#11592c');
       return;
     }
     if (doc.querySelector('#event-attendees input[type=checkbox]')) return handleAttendees(doc, frame.contentWindow);
