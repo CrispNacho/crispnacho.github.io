@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Drop-in Helper
 // @namespace    https://crispnacho.github.io/dropin/
-// @version      0.1.3
+// @version      0.1.4
 // @description  Opens a drop-in's registration the moment it opens, picks your person, and holds the spot.
 // @match        https://cityofmarkham.perfectmind.com/*
 // @grant        GM_getValue
@@ -24,7 +24,8 @@
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const LEAD_MS = 30;          // fire this long after the official opening time
   const RETRY_GAP_MS = 150;    // pause between retries while it says "not open yet"
-  const RETRY_FOR_MS = 90000;  // keep retrying this long after opening
+  const RETRY_FOR_MS = 90000;  // keep retrying this long after opening (Arm)
+  const FIRE_NOW_RETRY_MS = 3000; // Fire now: only shown once open, so just ride out a hiccup
   const KEEPALIVE_MS = 180000;
 
   // ------------------------------------------------------------------ storage
@@ -247,7 +248,7 @@
     root.getElementById('sub').textContent = `${info.when}${info.spots != null ? ' · ' + info.spots + ' spots left' : ''}`;
     root.getElementById('opens').innerHTML = openAt
       ? `Resident registration opens <strong>${fmtTime(openAt)}</strong>`
-      : 'No opening time listed – use “Fire now” if it is open.';
+      : 'No opening time listed.';
     const person = root.getElementById('person');
     person.value = pref('person', '');
     person.oninput = () => savePref('person', person.value.trim());
@@ -260,13 +261,28 @@
       .catch(() => { clockEl.textContent = 'Could not check the site clock – using this computer\'s clock.'; });
 
     const btnArm = addButton('Arm', 'p', () => arm(false));
-    const btnNow = addButton('Fire now', '', () => arm(true));
+    const btnNow = addButton('Fire now', 'p', () => arm(true));
     const btnCancel = addButton('Cancel', 'd', () => { cancelTimers.forEach((c) => c()); tab.clear(); location.reload(); });
     btnCancel.classList.add('hidden');
 
+    // Only offer the button that makes sense: Arm before opening, Fire now once it's open.
+    // (So nobody fires at a program that isn't open yet and hits the site for nothing.)
+    const isOpen = () => (openAt ? openAt - offset <= Date.now() : info.closed === false);
+    let armed = false;
+    const refreshButtons = () => {
+      if (armed) return;
+      const open = isOpen();
+      btnNow.classList.toggle('hidden', !open);
+      btnArm.classList.toggle('hidden', open || !openAt);
+      if (!open && !openAt) status('Registration isn\'t open and has no opening time listed.', 'warn');
+    };
+    refreshButtons();
+    const btnTimer = setInterval(refreshButtons, 1000);
+    cancelTimers.push(() => clearInterval(btnTimer));
+
     async function arm(now) {
-      if (!now && !openAt) { status('This program has no opening time listed – use “Fire now”.', 'warn'); return; }
-      if (!now && openAt - offset <= Date.now()) { status('Resident registration has already opened – use “Fire now”.', 'warn'); return; }
+      if (now && !isOpen()) { refreshButtons(); return; }
+      if (!now && (!openAt || isOpen())) { refreshButtons(); return; }
       status('Checking you are logged in…');
       const ls = await loginState(info.partUrl);
       if (ls === 'out') { status('You are not logged in. Log in on this site (top right), come back to this page, then Arm again.', 'err'); return; }
@@ -275,11 +291,12 @@
         person: person.value.trim(), armedAt: Date.now(),
       };
       tab.set(st2);
-      if (now) return fire(st2);
+      if (now) return fire(st2, true);
       schedule(st2);
     }
 
     function schedule(s) {
+      armed = true;
       [btnArm, btnNow].forEach((b) => b.classList.add('hidden'));
       btnCancel.classList.remove('hidden');
       person.disabled = true;
@@ -322,9 +339,11 @@
     else if (st && (st.phase === 'held' || st.phase === 'stopped')) { status(st.result || '', st.phase === 'held' ? 'ok' : 'warn'); }
   }
 
-  function fire(st) {
+  function fire(st, now) {
     st.phase = 'firing';
-    st.deadline = Date.now() + RETRY_FOR_MS;
+    // Arm retries for 90 s (the site can open a moment late). Fire now is only offered once it's open,
+    // so a couple of seconds covers a hiccup without hammering the site.
+    st.deadline = Date.now() + (now ? FIRE_NOW_RETRY_MS : RETRY_FOR_MS);
     st.tries = 1;
     st.firedAt = Date.now();
     tab.set(st);
