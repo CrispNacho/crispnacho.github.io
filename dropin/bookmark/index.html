@@ -15,8 +15,12 @@
     details.drop > summary { list-style: none; cursor: pointer; padding: 18px 20px; font-size: 1.15rem; font-weight: 700;
                              display: flex; justify-content: space-between; align-items: center; }
     details.drop > summary::-webkit-details-marker { display: none; }
-    details.drop > summary::after { content: "⌄"; font-size: 1.6rem; line-height: 1; color: var(--accent); transition: transform .15s; }
-    details.drop[open] > summary::after { transform: rotate(180deg); }
+    details.drop > summary::after { content: "+"; flex: none; width: 30px; height: 30px; border-radius: 50%;
+                                    display: grid; place-items: center; font-size: 1.3rem; font-weight: 600; line-height: 1;
+                                    background: var(--code-bg); color: var(--accent); }
+    details.drop[open] > summary::after { content: "−"; background: var(--accent); color: var(--accent-text); }
+    .pick { color: var(--muted); margin: 0 0 8px; }
+    #setup-code { display: none; } #setup-code.on { display: flex; }
     details.drop > .inner { padding: 0 20px 18px; }
     details.drop > .inner > ol:first-child { margin-top: 0; }
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
@@ -45,10 +49,11 @@
   <details class="drop">
     <summary>1. How to set up</summary>
     <div class="inner">
+      <p class="pick" id="pick">Choose your device:</p>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="false" data-pane="iphone">iPhone</button>
         <button role="tab" aria-selected="false" data-pane="android">Android</button>
-        <button role="tab" aria-selected="true" data-pane="pc">Computer</button>
+        <button role="tab" aria-selected="false" data-pane="pc">Computer</button>
       </div>
 
       <div class="pane" id="iphone">
@@ -68,7 +73,7 @@
         </ol>
       </div>
 
-      <div class="pane on" id="pc">
+      <div class="pane" id="pc">
         <ol class="tight">
           <li>Show your bookmarks bar: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>).</li>
           <li>Drag this button onto the bar:<br>
@@ -76,7 +81,7 @@
         </ol>
       </div>
 
-      <div class="code">
+      <div id="setup-code" class="code">
         <textarea id="code" readonly aria-label="Bookmark code"></textarea>
         <button id="copy" type="button">Copy</button>
       </div>
@@ -108,14 +113,14 @@
     setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
   };
   const tabs = document.querySelectorAll('.tabs button');
+  // Nothing is pre-selected: the steps and the code only appear once a device is chosen.
   const show = (id) => {
     tabs.forEach((x) => x.setAttribute('aria-selected', x.dataset.pane === id));
     document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === id));
+    document.getElementById('setup-code').classList.toggle('on', id !== 'pc');
+    document.getElementById('pick').style.display = 'none';
   };
   tabs.forEach((b) => b.onclick = () => show(b.dataset.pane));
-  const ua = navigator.userAgent;
-  if (/android/i.test(ua)) show('android');
-  else if (/iphone|ipad|ipod/i.test(ua) || (/mac/i.test(ua) && 'ontouchend' in document)) show('iphone');
 </script>
 </body>
 </html>
