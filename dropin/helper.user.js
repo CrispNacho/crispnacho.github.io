@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Drop-in Helper
 // @namespace    https://crispnacho.github.io/dropin/
-// @version      0.1.0
+// @version      0.1.1
 // @description  Opens a drop-in's registration the moment it opens, picks your person, and holds the spot.
 // @match        https://cityofmarkham.perfectmind.com/*
 // @grant        GM_getValue
@@ -192,20 +192,32 @@
     };
   }
 
+  // A small, never-cached page on the site, used for clock checks and keep-alives.
+  // (The site answers HEAD requests with 404, and cached files carry stale Date headers.)
+  const clockUrl = () => location.origin + '/Clients/BookMe4?widgetId=' +
+    encodeURIComponent(new URLSearchParams(location.search).get('widgetId') || '');
+
+  async function ping(url) {
+    const t0 = Date.now();
+    const r = await fetch(url, { cache: 'no-store', credentials: 'include' });
+    const t1 = Date.now(); // fetch resolves when headers arrive
+    try { if (r.body) r.body.cancel(); } catch (e) {}
+    return { t0, t1, serverSec: Date.parse(r.headers.get('date')) };
+  }
+
   async function serverOffset(url) {
-    // server time minus this computer's time, by catching the server clock ticking over a second
-    const est = []; let prev = null; const end = Date.now() + 6000;
-    while (est.length < 3 && Date.now() < end) {
-      const t0 = Date.now();
-      const r = await fetch(url, { method: 'HEAD', cache: 'no-store', credentials: 'include' });
-      const t1 = Date.now();
-      const sec = Date.parse(r.headers.get('date'));
-      const mid = (t0 + t1) / 2;
-      if (prev && sec > prev.sec) est.push(sec - (prev.mid + mid) / 2);
-      prev = { sec, mid };
+    // Server time minus this computer's time. Each reply says the server's clock read [S, S+1s)
+    // at some moment between sending and receiving, which bounds the offset to
+    // (S - t1, S + 1000 - t0). Intersecting several replies narrows it down; one slow reply can't skew it.
+    let lo = -Infinity, hi = Infinity, n = 0;
+    const end = Date.now() + 8000;
+    while (n < 12 && Date.now() < end && hi - lo > 40) {
+      const { t0, t1, serverSec } = await ping(url);
+      if (!isNaN(serverSec)) { lo = Math.max(lo, serverSec - t1); hi = Math.min(hi, serverSec + 1000 - t0); n++; }
+      await sleep(113 + Math.random() * 150); // land at different points within the second
     }
-    est.sort((a, b) => a - b);
-    return est.length ? est[est.length >> 1] : 0;
+    if (!n) throw new Error('no clock samples');
+    return (lo + hi) / 2; // (if replies disagree slightly, lo > hi, and the middle is still the best guess)
   }
 
   async function loginState(partUrl) {
@@ -250,7 +262,7 @@
 
     let offset = 0, cancelTimers = [];
     const clockEl = root.getElementById('clock');
-    serverOffset(info.landingUrl).then((o) => { offset = o; clockEl.textContent = `Site clock synced (this computer is ${Math.round(-o)} ms ${o <= 0 ? 'ahead' : 'behind'})`; })
+    serverOffset(clockUrl()).then((o) => { offset = o; const ms = Math.abs(Math.round(o)); clockEl.textContent = `Site clock synced (this computer is ${ms} ms ${o <= 0 ? 'ahead' : 'behind'})`; })
       .catch(() => { clockEl.textContent = 'Could not check the site clock – using this computer\'s clock.'; });
 
     const btnArm = addButton('Arm', 'p', () => arm(false));
@@ -291,7 +303,7 @@
       }, 200);
       cancelTimers.push(() => clearInterval(iv));
 
-      const ka = setInterval(() => { if (target() - Date.now() > 60000) fetch(s.landingUrl, { method: 'HEAD', credentials: 'include', cache: 'no-store' }).catch(() => {}); }, KEEPALIVE_MS);
+      const ka = setInterval(() => { if (target() - Date.now() > 60000) ping(clockUrl()).catch(() => {}); }, KEEPALIVE_MS);
       cancelTimers.push(() => clearInterval(ka));
 
       const armedMsg = () => status(`Armed for ${fmtTime(s.openAt)}${s.practice ? ' (practice mode)' : ''}.\nKeep this tab open and in front, and the computer awake.`, document.hidden ? 'warn' : '');
@@ -306,11 +318,11 @@
       cancelTimers.push(() => fireCancel());
       if (target() - Date.now() > 50000) {
         cancelTimers.push(runAt(target() - 40000, async () => {
-          try { s.offset = await serverOffset(s.landingUrl); tab.set(s); } catch (e) {}
+          try { s.offset = await serverOffset(clockUrl()); tab.set(s); } catch (e) {}
           fireCancel(); fireCancel = runAt(target(), () => fire(s));
         }));
       }
-      cancelTimers.push(runAt(target() - 8000, () => { fetch(s.landingUrl, { method: 'HEAD', credentials: 'include', cache: 'no-store' }).catch(() => {}); }));
+      cancelTimers.push(runAt(target() - 8000, () => { ping(clockUrl()).catch(() => {}); })); // warm the connection
     }
 
     if (st && st.phase === 'armed' && st.landingUrl === info.landingUrl) schedule(st);
