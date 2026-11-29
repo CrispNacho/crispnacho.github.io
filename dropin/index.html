@@ -4,145 +4,56 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>Drop-in Helper</title>
+  <title>Drop-in Helper · Tampermonkey</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .back { display: inline-block; margin-bottom: 18px; color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+    .back:hover { color: var(--accent); }
+    details.drop { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 12px 0; padding: 0; }
+    details.drop > summary { list-style: none; cursor: pointer; padding: 18px 20px; font-size: 1.15rem; font-weight: 700;
+                             display: flex; justify-content: space-between; align-items: center; }
+    details.drop > summary::-webkit-details-marker { display: none; }
+    details.drop > summary::after { content: "+"; flex: none; width: 30px; height: 30px; border-radius: 50%;
+                                    display: grid; place-items: center; font-size: 1.3rem; font-weight: 600; line-height: 1;
+                                    background: var(--code-bg); color: var(--accent); }
+    details.drop[open] > summary::after { content: "−"; background: var(--accent); color: var(--accent-text); }
+    details.drop > .inner { padding: 0 20px 18px; }
+    details.drop > .inner > ol:first-child { margin-top: 0; }
+    ol.tight li { margin: 6px 0; }
+  </style>
 </head>
 <body>
 <main>
+  <a class="back" href="../">← Back</a>
   <header>
-    <h1>Drop-in Helper</h1>
-    <p>Grab a drop-in spot the second registration opens. The helper runs in your own Chrome, while you're logged in as yourself.</p>
+    <h1>Tampermonkey setup</h1>
+    <p>For Chrome on a computer. May be slightly faster.</p>
   </header>
 
-  <div class="card" style="border-color: var(--accent);">
-    <strong>Two versions. Pick one:</strong>
-    <ul class="tight">
-      <li><strong>Tampermonkey version (this page):</strong> for Chrome on a computer. A one-time extension install. Goes all the way to the payment page and survives page refreshes.</li>
-      <li><strong><a href="bookmark/">Bookmark version →</a></strong> for <strong>phones</strong> or if you'd rather not install anything. Just a bookmark you tap. Stops as soon as the spot is held.</li>
-    </ul>
-  </div>
+  <details class="drop">
+    <summary>1. How to set up</summary>
+    <div class="inner">
+      <ol class="tight">
+        <li>Install <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Tampermonkey</a> from the Chrome Web Store.</li>
+        <li>Go to <code>chrome://extensions</code>, click <strong>Details</strong> on Tampermonkey and turn on <strong>Allow User Scripts</strong>. (Older Chrome: turn on <strong>Developer mode</strong> instead.) Restart Chrome.</li>
+        <li>Click the button below, then click <strong>Install</strong>.<br>
+          <a class="btn" href="helper.user.js">Install Drop-in Helper</a></li>
+      </ol>
+    </div>
+  </details>
 
-  <div class="card">
-    <strong>What it does</strong>
-    <ul class="tight">
-      <li>Counts down to the exact opening time, using the booking site's own clock.</li>
-      <li>At opening, it jumps straight to the "Who would you like to book?" page, retrying if the site says it isn't open yet.</li>
-      <li>It ticks the person you picked (any family member on your account), then clicks <em>Next</em> → <em>Next</em>.</li>
-      <li>It stops on the payment page with your spot <strong>held for 30 minutes</strong>, then plays an alert. You pay yourself.</li>
-    </ul>
-    <div class="note ok">It never sees your password and sends nothing anywhere except the booking site. Your chosen person and settings stay in your browser.</div>
-  </div>
-
-  <h2>Set up (about 5 minutes, one time)</h2>
-  <ol class="steps">
-    <li class="card">
-      <h3>Install Tampermonkey</h3>
-      <p>On a laptop, in <strong>Google Chrome</strong>, open the
-        <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Tampermonkey page in the Chrome Web Store</a>
-        and click <strong>Add to Chrome</strong>. Then click the puzzle-piece icon in the toolbar and pin Tampermonkey so it's easy to find.</p>
-    </li>
-
-    <li class="card">
-      <h3>Allow user scripts (Chrome needs this)</h3>
-      <p>Go to <code>chrome://extensions</code> (paste that into the address bar).</p>
-      <ul class="tight">
-        <li>Click <strong>Details</strong> on Tampermonkey, then turn on <strong>Allow User Scripts</strong>.</li>
-        <li>No such switch? Your Chrome is older. Turn on <strong>Developer mode</strong> (top-right of the extensions page) instead.</li>
-      </ul>
-      <p>Then restart Chrome.</p>
-    </li>
-
-    <li class="card">
-      <h3>Install the helper</h3>
-      <p>Click the button below. Tampermonkey opens a page about the script, so click <strong>Install</strong>.</p>
-      <a class="btn" href="helper.user.js">Install Drop-in Helper</a>
-      <p class="muted">If you see raw code instead of an Install page, go back to step 2. It updates itself when a new version is posted here.</p>
-    </li>
-
-    <li class="card">
-      <h3>Log in and open a program</h3>
-      <p>Log into the booking site as usual, the same site and account you normally register with. Open the page for the drop-in you want, the one with the <em>Register</em> button and the "Fees" table. A panel appears in the bottom-right corner:</p>
-      <div class="mock" aria-hidden="true">
-        <div class="bar">Drop-in Helper</div>
-        <div class="in">
-          <div><strong>Program name</strong><br><span style="color:var(--muted)">Sunday · 16 spots left</span></div>
-          <div>Resident registration opens <strong>Sat 9:30:00 PM</strong></div>
-          <div class="field">Person to book…</div>
-          <div class="row"><span class="b p">Arm</span><span class="b">Fire now</span></div>
-        </div>
-      </div>
-      <p>No panel? Make sure Tampermonkey shows a red "1" on its icon on that page, and refresh.</p>
-    </li>
-
-    <li class="card">
-      <h3>Choose who to book</h3>
-      <p>Type the person's name into <strong>Person to book</strong> exactly as the site shows it on the "Who would you like to book?" page, for example a family member's full name. Leave it blank to book the account holder.</p>
-      <p>After your first run, the names on your account show up as suggestions in that box.</p>
-      <div class="note warn">If the name doesn't match anyone, the helper won't guess. It stops on the attendee page and lists the names it found, so you can tick the right one fast.</div>
-    </li>
-
-    <li class="card">
-      <h3>Do a test run</h3>
-      <p>Pick a <strong>free</strong> drop-in that's <strong>open right now</strong> and press <strong>Fire now</strong>. The helper should tick your person, click through, and stop on the payment page with "Spot held!".</p>
-      <p>That really holds a spot, so on the payment page press <strong>Clear Cart</strong> afterwards to give it back. Nothing is charged unless you press <em>Place My Order</em>.</p>
-    </li>
-  </ol>
-
-  <h2>On the night</h2>
-  <div class="card">
-    <ol class="tight">
-      <li>About <strong>10 minutes before</strong> it opens, log in and open the program page.</li>
-      <li>Check the opening time and the person.</li>
-      <li>Press <strong>Arm</strong>. A countdown starts. (<strong>Fire now</strong> only appears once registration is open. It replaces Arm then, for a test run or if you're late.)</li>
-      <li><strong>Leave that tab in front, and keep the laptop plugged in and awake.</strong> Chrome slows timers in background tabs, and the panel warns you if the tab gets hidden.</li>
-      <li>At opening, it goes. When you see <strong>"Spot held!"</strong>, pick your card and press <em>Place My Order</em> within 30 minutes.</li>
-    </ol>
-    <div class="note ok">Two time slots? Open each program in its own tab and arm both. Two people on different accounts? Use a separate Chrome profile for each, with Tampermonkey in each.</div>
-  </div>
-
-  <h2>If something goes wrong</h2>
-  <div class="card">
-    <details>
-      <summary>"You are not logged in"</summary>
-      <p>Log in (top-right of the site), go back to the program page, and press Arm again.</p>
-    </details>
-    <details>
-      <summary>It keeps saying "Not open yet – retrying"</summary>
-      <p>That's normal for a moment at opening time. It keeps trying for 90 seconds. If it gives up, the site probably changed the opening time. Check the program page.</p>
-    </details>
-    <details>
-      <summary>"Couldn't find [name]"</summary>
-      <p>The name in the box doesn't match the attendee page. Tick the right person and press Next yourself, then fix the name for next time (the box suggests names it has seen).</p>
-    </details>
-    <details>
-      <summary>"The site is asking a question about this person"</summary>
-      <p>The site showed a pop-up, usually an age or prerequisite warning. The helper won't answer it for you. Read it and choose.</p>
-    </details>
-    <details>
-      <summary>"This step isn't one the helper knows"</summary>
-      <p>Some programs have an extra form, like questions or a waiver. Fill it in and carry on by hand. The spot is usually already held at that point.</p>
-    </details>
-    <details>
-      <summary>"Too late – the event is full"</summary>
-      <p>Someone beat you to it. Try the next time slot.</p>
-    </details>
-    <details>
-      <summary>How do I stop it?</summary>
-      <p>Press <strong>Cancel</strong> on the panel, or close the tab.</p>
-    </details>
-  </div>
-
-  <h2>Privacy</h2>
-  <div class="card">
-    <table>
-      <tr><th>Your password</th><td>Never touched. You log in yourself, and the helper only works on pages you're already logged into.</td></tr>
-      <tr><th>Names &amp; settings</th><td>Saved in Tampermonkey on your computer only.</td></tr>
-      <tr><th>Network</th><td>Only talks to the booking site, the same pages you'd open by hand.</td></tr>
-      <tr><th>The code</th><td>Open for anyone to read: <a href="helper.user.js">helper.user.js</a>.</td></tr>
-    </table>
-  </div>
-
-  <footer>Please keep this link to yourself. Use it for your own bookings only, one account per person who's actually going.</footer>
+  <details class="drop">
+    <summary>2. How to use</summary>
+    <div class="inner">
+      <ol class="tight">
+        <li>Go to <a href="https://cityofmarkham.perfectmind.com/Clients/BookMe4?widgetId=6825ea71-e5b7-4c2a-948f-9195507ad90a" target="_blank" rel="noopener">the drop-in programs page</a> and log in.</li>
+        <li>Find the drop-in that hasn't opened yet and click <strong>More Info</strong>. The helper panel appears in the bottom-right.</li>
+        <li>If you have multiple family members on your account, type the name of the one you want to book.</li>
+        <li>Click <strong>Arm</strong>, and make sure the tab is in front when the timer ends.</li>
+        <li>When it says <strong>Spot held!</strong>, choose your card and press <strong>Place My Order</strong>.</li>
+      </ol>
+    </div>
+  </details>
 </main>
 </body>
 </html>

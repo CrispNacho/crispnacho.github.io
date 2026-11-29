@@ -9,186 +9,102 @@
   <style>
     :root { --accent: #0f766e; --accent-text: #ffffff; }
     @media (prefers-color-scheme: dark) { :root { --accent: #2dd4bf; --accent-text: #062a26; } }
-    .badge { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
-             background: var(--accent); color: var(--accent-text); margin-right: 6px; }
-    .code { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
-    .code textarea { flex: 1; min-width: 0; height: 74px; resize: none; font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-                     background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
-    .code button { flex: none; font: 700 15px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 0 16px;
-                   background: var(--accent); color: var(--accent-text); cursor: pointer; }
-    .drag { display: inline-block; font-weight: 700; padding: 10px 18px; border-radius: 10px; margin: 8px 0;
-            background: var(--accent); color: var(--accent-text); text-decoration: none; cursor: grab; border: 2px dashed transparent; }
-    .drag:hover { border-color: var(--accent-text); }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+    .back { display: inline-block; margin-bottom: 18px; color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+    .back:hover { color: var(--accent); }
+    details.drop { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 12px 0; padding: 0; }
+    details.drop > summary { list-style: none; cursor: pointer; padding: 18px 20px; font-size: 1.15rem; font-weight: 700;
+                             display: flex; justify-content: space-between; align-items: center; }
+    details.drop > summary::-webkit-details-marker { display: none; }
+    details.drop > summary::after { content: "+"; flex: none; width: 30px; height: 30px; border-radius: 50%;
+                                    display: grid; place-items: center; font-size: 1.3rem; font-weight: 600; line-height: 1;
+                                    background: var(--code-bg); color: var(--accent); }
+    details.drop[open] > summary::after { content: "−"; background: var(--accent); color: var(--accent-text); }
+    #setup-code { display: none; } #setup-code.on { display: flex; }
+    details.drop > .inner { padding: 0 20px 18px; }
+    details.drop > .inner > ol:first-child { margin-top: 0; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
     .tabs button { font: 600 14px system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--text);
                    border-radius: 999px; padding: 6px 14px; cursor: pointer; }
     .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
     .pane { display: none; } .pane.on { display: block; }
-    .mock .bar { background: #0f766e; }
-    .mock .b.p { background: #0f766e; }
-    .framebar { background: #11592c; color: #fff; font-weight: 600; padding: 8px 12px; border-radius: 8px 8px 0 0; font-size: 0.9rem; }
-    .framebody { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; padding: 10px 12px; font-size: 0.9rem; color: var(--muted); }
+    .code { display: flex; gap: 8px; margin: 10px 0 4px; }
+    .code textarea { flex: 1; min-width: 0; height: 64px; resize: none; font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+                     background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+    .code button { flex: none; font: 700 15px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 0 16px;
+                   background: var(--accent); color: var(--accent-text); cursor: pointer; }
+    .drag { display: inline-block; font-weight: 700; padding: 10px 18px; border-radius: 10px; margin: 6px 0;
+            background: var(--accent); color: var(--accent-text); text-decoration: none; cursor: grab; }
+    ol.tight li { margin: 6px 0; }
   </style>
 </head>
 <body>
 <main>
+  <a class="back" href="../../">← Back</a>
   <header>
-    <p style="margin:0 0 10px"><span class="badge">Bookmark version</span><span class="muted">No install · phones &amp; computers</span></p>
-    <h1>Drop-in Helper: Bookmark</h1>
-    <p>A one-tap bookmark that grabs a drop-in spot the second registration opens. It works in any browser, including on your phone, with nothing to install.</p>
+    <h1>Bookmark setup</h1>
+    <p>No install. Works on your phone or computer.</p>
   </header>
 
-  <div class="card">
-    <strong>Which version should I use?</strong>
-    <table style="margin-top:8px">
-      <tr><th></th><th>Bookmark (this page)</th><th><a href="../">Tampermonkey version</a></th></tr>
-      <tr><th>Works on</th><td>Any browser: phone, tablet, computer</td><td>Chrome on a computer</td></tr>
-      <tr><th>Install</th><td>Nothing, just save a bookmark</td><td>Extension + script</td></tr>
-      <tr><th>Stops at</th><td>Spot held (you press Next yourself)</td><td>Payment page</td></tr>
-      <tr><th>If you reload the page</th><td>Tap the bookmark again</td><td>Keeps going by itself</td></tr>
-    </table>
-  </div>
-
-  <h2>How it works</h2>
-  <div class="card">
-    <ol class="tight">
-      <li>On the program page, tap the bookmark. A panel appears. Pick the person and tap <strong>Arm</strong>.</li>
-      <li>At the exact opening second (by the booking site's own clock), the "Who would you like to book?" page opens <em>on top of</em> the program page. If the site says "not open yet", it retries every 0.15 s.</li>
-      <li>It ticks your person. <strong>Ticking a person is what holds the spot.</strong> For a family member, it ticks them first, then unticks the account holder.</li>
-      <li>A green bar says <strong>"Spot held ✓"</strong>. Press <em>Next</em> and pay within 30 minutes, whenever you're ready.</li>
-    </ol>
-    <div class="mock" aria-hidden="true" style="max-width:360px">
-      <div class="framebar">Spot held for Alex ✓ (0.9 s). Press Next below and pay within 30 min.</div>
-      <div class="framebody">Who would you like to book?<br>☑ Alex &nbsp; ☐ You<br><span style="float:right">[ Next ]</span><br></div>
-    </div>
-  </div>
-
-  <h2>Set up the bookmark (once)</h2>
-  <div class="card">
-    <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-pane="pc">Computer</button>
-      <button role="tab" aria-selected="false" data-pane="android">Android (Chrome)</button>
-      <button role="tab" aria-selected="false" data-pane="iphone">iPhone / iPad (Safari)</button>
-    </div>
-
-    <div class="pane on" id="pc">
-      <ol class="tight">
-        <li>Show your bookmarks bar: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>).</li>
-        <li><strong>Drag this button onto the bookmarks bar:</strong><br>
-          <a class="drag" id="bmlink" href="#" onclick="alert('Drag this onto your bookmarks bar instead of clicking it.'); return false;">Drop-in Helper</a></li>
-        <li>That's it. (If dragging doesn't work, follow the phone steps instead: make any bookmark and paste the code below as its address.)</li>
-      </ol>
-    </div>
-
-    <div class="pane" id="android">
-      <ol class="tight">
-        <li>Tap <strong>Copy</strong> below to copy the bookmark code.</li>
-        <li>On this page, tap <strong>⋮</strong> (top-right), then the <strong>☆ star</strong> to bookmark it.</li>
-        <li>Tap <strong>Edit</strong> on the "Bookmarked" message (or ⋮ → Bookmarks → hold the new bookmark → Edit).</li>
-        <li>Change the <strong>Name</strong> to <code>dropin</code>.</li>
-        <li>Delete everything in the <strong>URL</strong> box, paste the code, and save.</li>
-      </ol>
-    </div>
-
-    <div class="pane" id="iphone">
-      <ol class="tight">
-        <li>Tap <strong>Copy</strong> below to copy the bookmark code.</li>
-        <li>Tap the <strong>Share</strong> button → <strong>Add Bookmark</strong> → Save. This bookmarks this page for now.</li>
-        <li>Tap the <strong>Bookmarks</strong> button (open book icon) → <strong>Edit</strong> → tap the new bookmark.</li>
-        <li>Change the name to <code>dropin</code>. Clear the address, paste the code, and tap <strong>Done</strong>.</li>
-      </ol>
-    </div>
-
-    <p style="margin-bottom:0"><strong>The bookmark code:</strong></p>
-    <div class="code">
-      <textarea id="code" readonly aria-label="Bookmark code"></textarea>
-      <button id="copy" type="button">Copy</button>
-    </div>
-    <p class="muted">The bookmark just loads the helper from this site, so it always runs the newest version. You never need to redo this step.</p>
-  </div>
-
-  <h2>Use it</h2>
-  <ol class="steps">
-    <li class="card">
-      <h3>Open the program page, logged in</h3>
-      <p>Log into the booking site as usual and open the drop-in you want, the page with the <em>Register</em> button and the "Fees" table.</p>
-    </li>
-    <li class="card">
-      <h3>Tap the bookmark</h3>
-      <ul class="tight">
-        <li><strong>Computer:</strong> click <em>Drop-in Helper</em> on your bookmarks bar.</li>
-        <li><strong>Android Chrome:</strong> tap the address bar, type <code>dropin</code>, and tap the bookmark (★) in the suggestions. Typing it and pressing Enter won't work. You have to tap the suggestion.</li>
-        <li><strong>iPhone Safari:</strong> tap the Bookmarks button → <code>dropin</code>.</li>
-      </ul>
-      <p>The teal panel appears in the corner:</p>
-      <div class="mock" aria-hidden="true">
-        <div class="bar">Drop-in Helper · bookmark</div>
-        <div class="in">
-          <div><strong>Program name</strong><br><span style="color:var(--muted)">Sunday 29/11 06:30 PM</span></div>
-          <div>Resident registration opens <strong>Sat 9:30:00 PM</strong></div>
-          <div class="field">Person to book…</div>
-          <div class="row"><span class="b p">Arm</span><span class="b">Fire now</span></div>
-        </div>
+  <details class="drop">
+    <summary>1. How to set up</summary>
+    <div class="inner">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="false" data-pane="iphone">iPhone</button>
+        <button role="tab" aria-selected="false" data-pane="android">Android</button>
+        <button role="tab" aria-selected="false" data-pane="pc">Computer</button>
       </div>
-    </li>
-    <li class="card">
-      <h3>Choose who, then Arm</h3>
-      <p>Type the person's name as the site shows it on the "Who would you like to book?" page, or leave it blank for the account holder. It's remembered on this device. Tap <strong>Arm</strong> and a countdown starts.</p>
-      <p>Before opening you'll only see <strong>Arm</strong>. Once registration is open, it switches to <strong>Fire now</strong> (for a test run, or if you're late).</p>
-    </li>
-    <li class="card">
-      <h3>Wait, with the screen on</h3>
-      <ul class="tight">
-        <li><strong>Don't reload or leave the page,</strong> and don't switch apps. The helper lives in this page.</li>
-        <li><strong>Phone:</strong> plug it in and stop the screen locking. On iPhone that's Settings → Display &amp; Brightness → Auto-Lock → <em>Never</em> (switch it back after). On Android it's Settings → Display → Screen timeout.</li>
-        <li><strong>Computer:</strong> keep the tab showing on screen (not minimised) and the computer awake.</li>
-      </ul>
-    </li>
-    <li class="card">
-      <h3>"Spot held ✓"</h3>
-      <p>The registration page opens on top with a green bar. Press <em>Next</em> there and <strong>finish checking out inside that same view</strong>, within 30 minutes. Don't reload or leave first: the checkout pages can't be reopened from their address, so you'd land back on the Register page.</p>
-      <p>If checkout ever misbehaves in there, your spot is still held. Open the site normally and go to your cart from the site's menu.</p>
-    </li>
-  </ol>
 
-  <h2>Do a test run first</h2>
-  <div class="card">
-    <p>Open a <strong>free</strong> drop-in that's open right now, tap the bookmark, then tap <strong>Fire now</strong>. You should get "Spot held ✓" within a second or two. Then give the spot back: press Next, and on the payment page press <strong>Clear Cart</strong>. Nothing is charged unless you press <em>Place My Order</em>.</p>
-  </div>
+      <div class="pane" id="iphone">
+        <ol class="tight">
+          <li>Tap <strong>Copy</strong> below.</li>
+          <li>Add any new bookmark (<strong>Share</strong> → <strong>Add Bookmark</strong>), then come back to this page.</li>
+          <li>View your bookmarks, <strong>swipe left</strong> on the bookmark you want to change and tap <strong>Edit</strong>.</li>
+          <li>Change the name to <code>dropin</code> and the address to what you copied.</li>
+          <li>Tap <strong>Done</strong>.</li>
+        </ol>
+      </div>
 
-  <h2>If something goes wrong</h2>
-  <div class="card">
-    <details><summary>Nothing happens when I tap the bookmark</summary>
-      <p>On Android, you must tap the bookmark from the address-bar suggestions, not press Enter. Also check the bookmark's address starts with <code>javascript:</code>. Some browsers strip it when you paste, so type it back in front.</p></details>
-    <details><summary>"Open the program page first"</summary>
-      <p>You tapped it on a different page. Open the drop-in's own page (with the Register button and Fees table) and tap again.</p></details>
-    <details><summary>"You're not logged in"</summary>
-      <p>Log in (top right of the site), go back to the program page, tap the bookmark and Arm again.</p></details>
-    <details><summary>"Couldn't find [name]"</summary>
-      <p>The name didn't match anyone on the account. The bar lists the names it found, so tick the right person yourself, then fix the name for next time.</p></details>
-    <details><summary>"⚠ Keep this tab in front!"</summary>
-      <p>You switched away. Go back to that tab straight away. A hidden tab can fire late.</p></details>
-    <details><summary>It keeps saying "Not open yet – retrying"</summary>
-      <p>Normal for a moment at opening time. It tries for 90 seconds. If it gives up, check the opening time on the program page.</p></details>
-  </div>
+      <div class="pane" id="android">
+        <ol class="tight">
+          <li>Tap <strong>Copy</strong> below.</li>
+          <li>Tap <strong>⋮</strong> → <strong>☆</strong> to bookmark this page, then tap <strong>Edit</strong>.</li>
+          <li>Name it <code>dropin</code>, replace the URL with what you copied, and save.</li>
+        </ol>
+      </div>
 
-  <h2>Privacy</h2>
-  <div class="card">
-    <table>
-      <tr><th>Your password</th><td>Never touched. It only works on pages you're already logged into.</td></tr>
-      <tr><th>Names</th><td>The person you type is saved in this browser only.</td></tr>
-      <tr><th>Network</th><td>Only the booking site's own pages, plus loading the helper's code from this site.</td></tr>
-      <tr><th>The code</th><td>Open to read: <a href="bm.js">bm.js</a>.</td></tr>
-    </table>
-  </div>
+      <div class="pane" id="pc">
+        <ol class="tight">
+          <li>Show your bookmarks bar: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>).</li>
+          <li>Drag this button onto the bar:<br>
+            <a class="drag" id="bmlink" href="#" onclick="alert('Drag this onto your bookmarks bar instead of clicking it.'); return false;">Drop-in Helper</a></li>
+        </ol>
+      </div>
 
-  <footer>Please keep this link to yourself. Use it for your own bookings only, one account per person who's actually going.</footer>
+      <div id="setup-code" class="code">
+        <textarea id="code" readonly aria-label="Bookmark code"></textarea>
+        <button id="copy" type="button">Copy</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="drop">
+    <summary>2. How to use</summary>
+    <div class="inner">
+      <ol class="tight">
+        <li>Go to <a href="https://cityofmarkham.perfectmind.com/Clients/BookMe4?widgetId=6825ea71-e5b7-4c2a-948f-9195507ad90a" target="_blank" rel="noopener">the drop-in programs page</a> and log in.</li>
+        <li>Find the drop-in that hasn't opened yet and click <strong>More Info</strong>.</li>
+        <li>While still on that page, open your bookmarks and tap <code>dropin</code>.</li>
+        <li>If you have multiple family members on your account, type the name of the one you want to book.</li>
+        <li>Tap <strong>Arm</strong>, and make sure your browser is in focus when the timer ends.</li>
+        <li>When it says <strong>Spot held ✓</strong>, press <strong>Next</strong> and pay, then tap <strong>Close</strong>.</li>
+      </ol>
+    </div>
+  </details>
 </main>
 <script>
   const CODE = "javascript:(()=>{const s=document.createElement('script');s.src='https://crispnacho.github.io/dropin/bookmark/bm.js?'+Date.now();document.body.appendChild(s)})()";
   document.getElementById('code').value = CODE;
-  const link = document.getElementById('bmlink');
-  link.setAttribute('href', CODE);
+  document.getElementById('bmlink').setAttribute('href', CODE);
   document.getElementById('copy').onclick = async (e) => {
     const btn = e.currentTarget;
     try { await navigator.clipboard.writeText(CODE); }
@@ -196,13 +112,14 @@
     btn.textContent = 'Copied ✓';
     setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
   };
-  document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
-    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === b.dataset.pane));
-  });
-  const ua = navigator.userAgent;
-  const pick = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/mac/i.test(ua) && 'ontouchend' in document) ? 'iphone' : null;
-  if (pick) document.querySelector(`.tabs button[data-pane="${pick}"]`).click();
+  const tabs = document.querySelectorAll('.tabs button');
+  // Nothing is pre-selected: the steps and the code only appear once a device is chosen.
+  const show = (id) => {
+    tabs.forEach((x) => x.setAttribute('aria-selected', x.dataset.pane === id));
+    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === id));
+    document.getElementById('setup-code').classList.toggle('on', id !== 'pc');
+  };
+  tabs.forEach((b) => b.onclick = () => show(b.dataset.pane));
 </script>
 </body>
 </html>
