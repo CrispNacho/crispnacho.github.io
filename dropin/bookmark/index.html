@@ -37,6 +37,8 @@
     .drag { display: inline-block; font-weight: 700; padding: 10px 18px; border-radius: 10px; margin: 6px 0;
             background: var(--accent); color: var(--accent-text); text-decoration: none; cursor: grab; }
     ol.tight li { margin: 6px 0; }
+    img.shot { display: block; width: 100%; max-width: 300px; height: auto; margin: 8px 0 4px;
+               border-radius: 10px; border: 1px solid var(--line); }
   </style>
 </head>
 <body>
@@ -56,20 +58,28 @@
         <button role="tab" aria-selected="false" data-pane="pc">Computer</button>
       </div>
 
+      <div id="setup-code" class="code">
+        <textarea id="code" readonly aria-label="Bookmark code"></textarea>
+        <button id="copy" type="button">Copy</button>
+      </div>
+
       <div class="pane" id="iphone">
         <ol class="tight">
-          <li>Tap <strong>Copy</strong> below.</li>
-          <li>Add any new dummy bookmark (<strong>Share</strong> → <strong>Add Bookmark</strong>). We'll edit it next.</li>
-          <li>View your bookmarks, <strong>swipe left</strong> on the bookmark you created and tap <strong>Edit</strong>.</li>
+          <li>Tap <strong>Copy</strong> above.</li>
+          <li>Add any new dummy bookmark (<strong>Share</strong> → <strong>Add Bookmark</strong>). We'll edit it next.
+            <img class="shot" src="img/ios-1-bookmark.png" alt="The new dummy bookmark in Safari's Bookmarks list" width="300" height="80"></li>
+          <li>View your bookmarks, <strong>swipe left</strong> on the bookmark you created and tap <strong>Edit</strong>.
+            <img class="shot" src="img/ios-2-swipe.png" alt="Bookmark swiped left, showing Edit and Delete" width="300" height="80"></li>
           <li>Change the name to something like <code>dropin</code>.</li>
           <li>Change the address to the code you copied.</li>
-          <li>Tap <strong>Done</strong>.</li>
+          <li>Tap <strong>Save</strong>.
+            <img class="shot" src="img/ios-3-edit.png" alt="Edit Bookmark with name dropin, the code as the address, and Save" width="300" height="156"></li>
         </ol>
       </div>
 
       <div class="pane" id="android">
         <ol class="tight">
-          <li>Tap <strong>Copy</strong> below.</li>
+          <li>Tap <strong>Copy</strong> above.</li>
           <li>Tap <strong>⋮</strong> → <strong>☆</strong> to bookmark this page, then tap <strong>Edit</strong>.</li>
           <li>Name it <code>dropin</code>, replace the URL with what you copied, and save.</li>
         </ol>
@@ -81,11 +91,6 @@
           <li>Drag this button onto the bar:<br>
             <a class="drag" id="bmlink" href="#" onclick="alert('Drag this onto your bookmarks bar instead of clicking it.'); return false;">Drop-in Helper</a></li>
         </ol>
-      </div>
-
-      <div id="setup-code" class="code">
-        <textarea id="code" readonly aria-label="Bookmark code"></textarea>
-        <button id="copy" type="button">Copy</button>
       </div>
     </div>
   </details>
