@@ -29,7 +29,9 @@
     .pane { display: none; } .pane.on { display: block; }
     .code { display: flex; gap: 8px; margin: 10px 0 4px; }
     .code textarea { flex: 1; min-width: 0; height: 64px; resize: none; font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-                     background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+                     background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+                     overflow: hidden; scrollbar-width: none; }
+    .code textarea::-webkit-scrollbar { display: none; }
     .code button { flex: none; font: 700 15px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 0 16px;
                    background: var(--accent); color: var(--accent-text); cursor: pointer; }
     .drag { display: inline-block; font-weight: 700; padding: 10px 18px; border-radius: 10px; margin: 6px 0;
