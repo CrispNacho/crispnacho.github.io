@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.2';
+  const VERSION = '1.0.3';
   const LEAD_MS = 30, RETRY_GAP_MS = 150, RETRY_FOR_MS = 90000, FIRE_NOW_RETRY_MS = 3000, KEEPALIVE_MS = 180000;
   const PERSON_KEY = 'dih-bm-person';
 
@@ -149,13 +149,25 @@
     .catch(() => { $r('clock').textContent = "Couldn't check the site clock – using this device's clock."; });
 
   // ---------------------------------------------------------------- frame overlay
-  let overlay, frame, bar;
+  let overlay, frame, bar, barText;
   function makeOverlay() {
     overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;';
     bar = document.createElement('div');
     bar.style.cssText = 'flex:none;padding:10px 14px;font:600 15px system-ui,sans-serif;background:#0f766e;color:#fff;display:flex;gap:10px;align-items:center;justify-content:space-between;';
-    bar.textContent = 'Drop-in Helper: loading…';
+    barText = document.createElement('span');
+    barText.textContent = 'Drop-in Helper: loading…';
+    // Close: leave the frame and reload the program page (shows the real current state).
+    const close = document.createElement('button');
+    close.textContent = 'Close';
+    close.style.cssText = 'flex:none;font:700 14px system-ui,sans-serif;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#14211d;cursor:pointer;';
+    close.onclick = () => {
+      if (!confirm("Close the helper?\n\nMake sure you've paid for your spot as well – a held spot is only kept for 30 minutes.")) return;
+      timers.forEach((c) => c());
+      overlay.remove();
+      location.reload();
+    };
+    bar.append(barText, close);
     frame = document.createElement('iframe');
     frame.style.cssText = 'flex:1;width:100%;border:0;';
     // The attendee page tries to take over the whole tab when framed (`top.location = ...`), which would
@@ -165,11 +177,9 @@
     overlay.append(bar, frame);
     document.body.appendChild(overlay);
   }
-  function barMsg(text, color, button) {
-    bar.textContent = '';
+  function barMsg(text, color) {
     bar.style.background = color || '#0f766e';
-    const s = document.createElement('span'); s.textContent = text; bar.appendChild(s);
-    if (button) bar.appendChild(button);
+    barText.textContent = text;
   }
 
   // ---------------------------------------------------------------- arm / fire
