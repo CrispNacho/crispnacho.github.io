@@ -19,7 +19,6 @@
                                     display: grid; place-items: center; font-size: 1.3rem; font-weight: 600; line-height: 1;
                                     background: var(--code-bg); color: var(--accent); }
     details.drop[open] > summary::after { content: "−"; background: var(--accent); color: var(--accent-text); }
-    .pick { color: var(--muted); margin: 0 0 8px; }
     #setup-code { display: none; } #setup-code.on { display: flex; }
     details.drop > .inner { padding: 0 20px 18px; }
     details.drop > .inner > ol:first-child { margin-top: 0; }
@@ -49,7 +48,6 @@
   <details class="drop">
     <summary>1. How to set up</summary>
     <div class="inner">
-      <p class="pick" id="pick">Choose your device:</p>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="false" data-pane="iphone">iPhone</button>
         <button role="tab" aria-selected="false" data-pane="android">Android</button>
@@ -118,7 +116,6 @@
     tabs.forEach((x) => x.setAttribute('aria-selected', x.dataset.pane === id));
     document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === id));
     document.getElementById('setup-code').classList.toggle('on', id !== 'pc');
-    document.getElementById('pick').style.display = 'none';
   };
   tabs.forEach((b) => b.onclick = () => show(b.dataset.pane));
 </script>
