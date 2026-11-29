@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Drop-in Helper
 // @namespace    https://crispnacho.github.io/dropin/
-// @version      0.1.1
+// @version      0.1.2
 // @description  Opens a drop-in's registration the moment it opens, picks your person, and holds the spot.
 // @match        https://cityofmarkham.perfectmind.com/*
 // @grant        GM_getValue
@@ -232,13 +232,12 @@
 
   // ------------------------------------------------------------------ program page: panel
   function programPanel(info, st) {
-    const opensList = Object.entries(info.opens).filter(([, v]) => v);
-    const win = pref('window', 'resident');
+    // Always the resident window (the earliest). Fall back to the earliest listed time if a program has no resident date.
+    const otherTimes = Object.values(info.opens).filter(Boolean);
+    const openAt = info.opens.resident || (otherTimes.length ? Math.min(...otherTimes) : null);
     bd.innerHTML = `
       <div><div class="title"></div><div class="muted" id="sub"></div></div>
-      <label>Registration window
-        <select id="win">${opensList.map(([k, v]) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)} — ${fmtTime(v)}</option>`).join('')}</select>
-      </label>
+      <div id="opens"></div>
       <label>Person to book <span class="muted">(blank = account holder)</span>
         <input type="text" id="person" list="fam" placeholder="Name as shown on the attendee page" autocomplete="off">
         <datalist id="fam"></datalist>
@@ -248,9 +247,9 @@
       <div id="count" class="count hidden"></div>`;
     root.querySelector('.title').textContent = info.title;
     root.getElementById('sub').textContent = `${info.when}${info.spots != null ? ' · ' + info.spots + ' spots left' : ''}`;
-    const selWin = root.getElementById('win');
-    if (opensList.some(([k]) => k === win)) selWin.value = win;
-    selWin.onchange = () => savePref('window', selWin.value);
+    root.getElementById('opens').innerHTML = openAt
+      ? `Resident registration opens <strong>${fmtTime(openAt)}</strong>`
+      : 'No opening time listed – use “Fire now” if it is open.';
     const person = root.getElementById('person');
     person.value = pref('person', '');
     person.oninput = () => savePref('person', person.value.trim());
@@ -271,8 +270,8 @@
     btnCancel.classList.add('hidden');
 
     async function arm(now) {
-      const openAt = info.opens[selWin.value] || Math.min(...opensList.map(([, v]) => v));
-      if (!now && openAt - offset <= Date.now()) { status('That window has already opened – use “Fire now”.', 'warn'); return; }
+      if (!now && !openAt) { status('This program has no opening time listed – use “Fire now”.', 'warn'); return; }
+      if (!now && openAt - offset <= Date.now()) { status('Resident registration has already opened – use “Fire now”.', 'warn'); return; }
       status('Checking you are logged in…');
       const ls = await loginState(info.partUrl);
       if (ls === 'out') { status('You are not logged in. Log in on this site (top right), come back to this page, then Arm again.', 'err'); return; }
@@ -288,8 +287,7 @@
     function schedule(s) {
       [btnArm, btnNow].forEach((b) => b.classList.add('hidden'));
       btnCancel.classList.remove('hidden');
-      [selWin, person, test].forEach((el) => { el.disabled = true; });
-      selWin.value = Object.keys(info.opens).find((k) => info.opens[k] === s.openAt) || selWin.value;
+      [person, test].forEach((el) => { el.disabled = true; });
       person.value = s.person; test.checked = s.practice;
       const count = root.getElementById('count');
       count.classList.remove('hidden');
