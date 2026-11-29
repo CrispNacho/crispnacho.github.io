@@ -11,8 +11,8 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.0';
-  const LEAD_MS = 30, RETRY_GAP_MS = 150, RETRY_FOR_MS = 90000, KEEPALIVE_MS = 180000;
+  const VERSION = '1.0.2';
+  const LEAD_MS = 30, RETRY_GAP_MS = 150, RETRY_FOR_MS = 90000, FIRE_NOW_RETRY_MS = 3000, KEEPALIVE_MS = 180000;
   const PERSON_KEY = 'dih-bm-person';
 
   // ---------------------------------------------------------------- where are we?
@@ -138,7 +138,7 @@
   $r('min').onclick = () => $r('bd').classList.toggle('hide');
   $r('title').textContent = title;
   $r('sub').textContent = sub;
-  $r('opens').innerHTML = openAt ? `Resident registration opens <strong>${fmtTime(openAt)}</strong>` : 'No opening time listed – use “Fire now” if it is open.';
+  $r('opens').innerHTML = openAt ? `Resident registration opens <strong>${fmtTime(openAt)}</strong>` : 'No opening time listed.';
   const person = $r('person');
   person.value = store.get(PERSON_KEY, '');
   person.oninput = () => store.set(PERSON_KEY, person.value.trim());
@@ -180,15 +180,33 @@
     try { const r = await ping(partUrl); return !/signin|login/i.test(r.url); } catch (e) { return true; }
   }
 
+  // Only offer the button that makes sense: Arm before opening, Fire now once it's open.
+  // (So nobody fires at a program that isn't open yet and hits the site for nothing.)
+  const closedFlag = field('IsRegistrationClosed');
+  const isOpen = () => (openAt ? openAt - offset <= Date.now() : closedFlag === false);
+  let armed = false;
+  function refreshButtons() {
+    if (armed) return;
+    const open = isOpen();
+    $r('now').classList.toggle('hide', !open);
+    $r('arm').classList.toggle('hide', open || !openAt);
+    if (!open && !openAt) status("Registration isn't open and has no opening time listed.", 'warn');
+  }
+  refreshButtons();
+  const btnTimer = setInterval(refreshButtons, 1000);
+
   async function arm(now) {
-    if (!now && !openAt) return status('No opening time listed – use “Fire now”.', 'warn');
-    if (!now && openAt - offset <= Date.now()) return status('Resident registration has already opened – use “Fire now”.', 'warn');
+    if (now ? !isOpen() : (!openAt || isOpen())) return refreshButtons();
+    armed = true; clearInterval(btnTimer);
     status('Checking you are logged in…');
-    if (!(await loggedIn())) return status("You're not logged in. Log in (top right of the site), come back to this page and tap the bookmark again.", 'err');
+    if (!(await loggedIn())) {
+      armed = false; refreshButtons();
+      return status("You're not logged in. Log in (top right of the site), come back to this page and tap the bookmark again.", 'err');
+    }
     person.disabled = true;
     ['arm', 'now'].forEach((id) => $r(id).classList.add('hide'));
     $r('cancel').classList.remove('hide');
-    if (now) return fire();
+    if (now) return fire(true);
 
     const target = () => openAt - offset + LEAD_MS;
     const count = $r('count'); count.classList.remove('hide');
@@ -225,9 +243,10 @@
   // ---------------------------------------------------------------- the race (inside the frame)
   let tries = 0, firedAt = 0, deadline = 0, handling = false;
 
-  function fire() {
+  function fire(now) {
     if (fired) return;
-    fired = true; firedAt = Date.now(); deadline = firedAt + RETRY_FOR_MS;
+    // Arm retries for 90 s (the site can open a moment late); Fire now is only offered once open, so ~3 s.
+    fired = true; firedAt = Date.now(); deadline = firedAt + (now === true ? FIRE_NOW_RETRY_MS : RETRY_FOR_MS);
     status('GO!');
     makeOverlay();
     host.style.display = 'none'; // the bar at the top of the frame takes over from here
@@ -252,12 +271,10 @@
     if (!doc || !doc.body) return;
     const text = doc.body.innerText || '';
     if (/signin|login/i.test(url)) { barMsg('The site wants you to log in – log in here, then go back and Arm again.', '#9b1c1c'); return; }
-    if (handling) { // already ticked; the person has moved on (e.g. pressed Next) – offer to leave the frame
-      const go = document.createElement('button');
-      go.textContent = 'Open full page';
-      go.style.cssText = 'font:700 14px system-ui;border:0;border-radius:8px;padding:6px 10px;background:#fff;color:#0f766e;cursor:pointer;';
-      go.onclick = () => { location.href = url; };
-      barMsg('Spot held ✓ – carry on below, or', '#11592c', go);
+    if (handling) {
+      // Already ticked and the person pressed Next. Stay in this frame: the fees/payment pages are answers to
+      // a form submission, so reopening their address outside the frame just bounces back to the start.
+      barMsg('Spot held ✓ – finish checking out right here.', '#11592c');
       return;
     }
     if (doc.querySelector('#event-attendees input[type=checkbox]')) return handleAttendees(doc, frame.contentWindow);
