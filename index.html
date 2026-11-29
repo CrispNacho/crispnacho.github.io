@@ -1,37 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Drop-in Helper</title>
+  <link rel="stylesheet" href="dropin/style.css">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; }
+    main.home { max-width: 560px; padding: 32px 16px; text-align: center; }
+    .home h1 { font-size: 2.2rem; margin: 0 0 10px; }
+    .home p.lead { color: var(--muted); font-size: 1.1rem; margin: 0 0 28px; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .choice { display: grid; gap: 6px; justify-items: center; text-decoration: none; color: var(--text);
+              background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 22px 14px;
+              transition: border-color .15s, transform .15s; }
+    .choice:hover, .choice:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+    .choice .icon { font-size: 2.4rem; line-height: 1; }
+    .choice strong { font-size: 1.15rem; }
+    .choice span { color: var(--muted); font-size: 0.9rem; }
+    .choice.phone:hover, .choice.phone:focus-visible { border-color: #0f766e; }
+    @media (max-width: 420px) { .choices { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
-    
+<main class="home">
+  <h1>Drop-in Helper</h1>
+  <p class="lead">An auto drop-in tool that grabs your spot the second registration opens.</p>
+  <div class="choices">
+    <a class="choice" href="dropin/">
+      <div class="icon" aria-hidden="true">💻</div>
+      <strong>Computer setup</strong>
+      <span>Chrome on a laptop or desktop</span>
+    </a>
+    <a class="choice phone" href="dropin/bookmark/">
+      <div class="icon" aria-hidden="true">📱</div>
+      <strong>Phone setup</strong>
+      <span>iPhone or Android, nothing to install</span>
+    </a>
+  </div>
+</main>
 </body>
-</html>
-<html>
-<head>
-    <title>Brains</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    
-    
-            <div class="grid">
-            <h1 class="grid-item-1">U got bitches??</h1>
-            <a href="wrong.html">
-                <button class="button">Yes</button>
-            </a>
-            <a href="correct.html">
-                <button class="button">No</button>
-            </a>
-            <a href="dropin/" class="grid-item-wide">
-                <button class="button">Drop-ins</button>
-            </a>
-            </div>
-    
-
-
-</body>
-
 </html>
