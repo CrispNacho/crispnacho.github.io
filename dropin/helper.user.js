@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Drop-in Helper
 // @namespace    https://crispnacho.github.io/dropin/
-// @version      0.1.2
+// @version      0.1.3
 // @description  Opens a drop-in's registration the moment it opens, picks your person, and holds the spot.
 // @match        https://cityofmarkham.perfectmind.com/*
 // @grant        GM_getValue
@@ -102,7 +102,6 @@
       label { display:grid; gap:4px; font-size: 12.5px; color:#3c3c48; }
       input[type=text], select { font: inherit; padding: 6px 8px; border: 1px solid #c9c9d3; border-radius: 8px; width: 100%; box-sizing: border-box; }
       .row { display:flex; gap:8px; flex-wrap: wrap; align-items:center; }
-      .chk { display:flex; gap:6px; align-items:center; font-size:12.5px; color:#3c3c48; }
       button.b { font: 600 14px system-ui, sans-serif; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; background: #e9e9ef; color:#1b1b1f; }
       button.p { background: #1f6feb; color: #fff; }
       button.d { background: #fbe9e9; color: #9b1c1c; }
@@ -242,7 +241,6 @@
         <input type="text" id="person" list="fam" placeholder="Name as shown on the attendee page" autocomplete="off">
         <datalist id="fam"></datalist>
       </label>
-      <label class="chk"><input type="checkbox" id="test"> Practice mode: pick the person, then stop before Next</label>
       <div id="clock" class="muted">Checking the site's clock…</div>
       <div id="count" class="count hidden"></div>`;
     root.querySelector('.title').textContent = info.title;
@@ -255,9 +253,6 @@
     person.oninput = () => savePref('person', person.value.trim());
     const fam = root.getElementById('fam');
     pref('family', []).forEach((n) => { const o = document.createElement('option'); o.value = n; fam.appendChild(o); });
-    const test = root.getElementById('test');
-    test.checked = !!pref('practice', false);
-    test.onchange = () => savePref('practice', test.checked);
 
     let offset = 0, cancelTimers = [];
     const clockEl = root.getElementById('clock');
@@ -277,7 +272,7 @@
       if (ls === 'out') { status('You are not logged in. Log in on this site (top right), come back to this page, then Arm again.', 'err'); return; }
       const st2 = {
         phase: 'armed', partUrl: info.partUrl, landingUrl: info.landingUrl, title: info.title, openAt, offset,
-        person: person.value.trim(), practice: test.checked, armedAt: Date.now(),
+        person: person.value.trim(), armedAt: Date.now(),
       };
       tab.set(st2);
       if (now) return fire(st2);
@@ -287,8 +282,8 @@
     function schedule(s) {
       [btnArm, btnNow].forEach((b) => b.classList.add('hidden'));
       btnCancel.classList.remove('hidden');
-      [person, test].forEach((el) => { el.disabled = true; });
-      person.value = s.person; test.checked = s.practice;
+      person.disabled = true;
+      person.value = s.person;
       const count = root.getElementById('count');
       count.classList.remove('hidden');
       const target = () => s.openAt - s.offset + LEAD_MS;
@@ -304,7 +299,7 @@
       const ka = setInterval(() => { if (target() - Date.now() > 60000) ping(clockUrl()).catch(() => {}); }, KEEPALIVE_MS);
       cancelTimers.push(() => clearInterval(ka));
 
-      const armedMsg = () => status(`Armed for ${fmtTime(s.openAt)}${s.practice ? ' (practice mode)' : ''}.\nKeep this tab open and in front, and the computer awake.`, document.hidden ? 'warn' : '');
+      const armedMsg = () => status(`Armed for ${fmtTime(s.openAt)}.\nKeep this tab open and in front, and the computer awake.`, document.hidden ? 'warn' : '');
       armedMsg();
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) { document.title = '⚠ Keep this tab in front!'; status('This tab is hidden – the browser may slow the timer down. Switch back to it!', 'warn'); }
@@ -393,10 +388,6 @@
     }
     if (!target.box.checked) target.box.click();
     for (const m of members) if (m !== target && m.box.checked && !m.box.disabled) m.box.click();
-
-    if (st.practice) {
-      return finish(st, 'ok', `Practice mode: selected ${target.name} and stopped before Next.\nIn a real run it would click Next now.`, true);
-    }
 
     const start = Date.now();
     const next = await waitFor(() => {
