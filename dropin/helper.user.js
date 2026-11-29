@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Drop-in Helper
 // @namespace    https://crispnacho.github.io/dropin/
-// @version      0.1.0
+// @version      0.1.3
 // @description  Opens a drop-in's registration the moment it opens, picks your person, and holds the spot.
 // @match        https://cityofmarkham.perfectmind.com/*
 // @grant        GM_getValue
@@ -102,7 +102,6 @@
       label { display:grid; gap:4px; font-size: 12.5px; color:#3c3c48; }
       input[type=text], select { font: inherit; padding: 6px 8px; border: 1px solid #c9c9d3; border-radius: 8px; width: 100%; box-sizing: border-box; }
       .row { display:flex; gap:8px; flex-wrap: wrap; align-items:center; }
-      .chk { display:flex; gap:6px; align-items:center; font-size:12.5px; color:#3c3c48; }
       button.b { font: 600 14px system-ui, sans-serif; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; background: #e9e9ef; color:#1b1b1f; }
       button.p { background: #1f6feb; color: #fff; }
       button.d { background: #fbe9e9; color: #9b1c1c; }
@@ -192,20 +191,32 @@
     };
   }
 
+  // A small, never-cached page on the site, used for clock checks and keep-alives.
+  // (The site answers HEAD requests with 404, and cached files carry stale Date headers.)
+  const clockUrl = () => location.origin + '/Clients/BookMe4?widgetId=' +
+    encodeURIComponent(new URLSearchParams(location.search).get('widgetId') || '');
+
+  async function ping(url) {
+    const t0 = Date.now();
+    const r = await fetch(url, { cache: 'no-store', credentials: 'include' });
+    const t1 = Date.now(); // fetch resolves when headers arrive
+    try { if (r.body) r.body.cancel(); } catch (e) {}
+    return { t0, t1, serverSec: Date.parse(r.headers.get('date')) };
+  }
+
   async function serverOffset(url) {
-    // server time minus this computer's time, by catching the server clock ticking over a second
-    const est = []; let prev = null; const end = Date.now() + 6000;
-    while (est.length < 3 && Date.now() < end) {
-      const t0 = Date.now();
-      const r = await fetch(url, { method: 'HEAD', cache: 'no-store', credentials: 'include' });
-      const t1 = Date.now();
-      const sec = Date.parse(r.headers.get('date'));
-      const mid = (t0 + t1) / 2;
-      if (prev && sec > prev.sec) est.push(sec - (prev.mid + mid) / 2);
-      prev = { sec, mid };
+    // Server time minus this computer's time. Each reply says the server's clock read [S, S+1s)
+    // at some moment between sending and receiving, which bounds the offset to
+    // (S - t1, S + 1000 - t0). Intersecting several replies narrows it down; one slow reply can't skew it.
+    let lo = -Infinity, hi = Infinity, n = 0;
+    const end = Date.now() + 8000;
+    while (n < 12 && Date.now() < end && hi - lo > 40) {
+      const { t0, t1, serverSec } = await ping(url);
+      if (!isNaN(serverSec)) { lo = Math.max(lo, serverSec - t1); hi = Math.min(hi, serverSec + 1000 - t0); n++; }
+      await sleep(113 + Math.random() * 150); // land at different points within the second
     }
-    est.sort((a, b) => a - b);
-    return est.length ? est[est.length >> 1] : 0;
+    if (!n) throw new Error('no clock samples');
+    return (lo + hi) / 2; // (if replies disagree slightly, lo > hi, and the middle is still the best guess)
   }
 
   async function loginState(partUrl) {
@@ -220,37 +231,32 @@
 
   // ------------------------------------------------------------------ program page: panel
   function programPanel(info, st) {
-    const opensList = Object.entries(info.opens).filter(([, v]) => v);
-    const win = pref('window', 'resident');
+    // Always the resident window (the earliest). Fall back to the earliest listed time if a program has no resident date.
+    const otherTimes = Object.values(info.opens).filter(Boolean);
+    const openAt = info.opens.resident || (otherTimes.length ? Math.min(...otherTimes) : null);
     bd.innerHTML = `
       <div><div class="title"></div><div class="muted" id="sub"></div></div>
-      <label>Registration window
-        <select id="win">${opensList.map(([k, v]) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)} — ${fmtTime(v)}</option>`).join('')}</select>
-      </label>
+      <div id="opens"></div>
       <label>Person to book <span class="muted">(blank = account holder)</span>
         <input type="text" id="person" list="fam" placeholder="Name as shown on the attendee page" autocomplete="off">
         <datalist id="fam"></datalist>
       </label>
-      <label class="chk"><input type="checkbox" id="test"> Practice mode: pick the person, then stop before Next</label>
       <div id="clock" class="muted">Checking the site's clock…</div>
       <div id="count" class="count hidden"></div>`;
     root.querySelector('.title').textContent = info.title;
     root.getElementById('sub').textContent = `${info.when}${info.spots != null ? ' · ' + info.spots + ' spots left' : ''}`;
-    const selWin = root.getElementById('win');
-    if (opensList.some(([k]) => k === win)) selWin.value = win;
-    selWin.onchange = () => savePref('window', selWin.value);
+    root.getElementById('opens').innerHTML = openAt
+      ? `Resident registration opens <strong>${fmtTime(openAt)}</strong>`
+      : 'No opening time listed – use “Fire now” if it is open.';
     const person = root.getElementById('person');
     person.value = pref('person', '');
     person.oninput = () => savePref('person', person.value.trim());
     const fam = root.getElementById('fam');
     pref('family', []).forEach((n) => { const o = document.createElement('option'); o.value = n; fam.appendChild(o); });
-    const test = root.getElementById('test');
-    test.checked = !!pref('practice', false);
-    test.onchange = () => savePref('practice', test.checked);
 
     let offset = 0, cancelTimers = [];
     const clockEl = root.getElementById('clock');
-    serverOffset(info.landingUrl).then((o) => { offset = o; clockEl.textContent = `Site clock synced (this computer is ${Math.round(-o)} ms ${o <= 0 ? 'ahead' : 'behind'})`; })
+    serverOffset(clockUrl()).then((o) => { offset = o; const ms = Math.abs(Math.round(o)); clockEl.textContent = `Site clock synced (this computer is ${ms} ms ${o <= 0 ? 'ahead' : 'behind'})`; })
       .catch(() => { clockEl.textContent = 'Could not check the site clock – using this computer\'s clock.'; });
 
     const btnArm = addButton('Arm', 'p', () => arm(false));
@@ -259,14 +265,14 @@
     btnCancel.classList.add('hidden');
 
     async function arm(now) {
-      const openAt = info.opens[selWin.value] || Math.min(...opensList.map(([, v]) => v));
-      if (!now && openAt - offset <= Date.now()) { status('That window has already opened – use “Fire now”.', 'warn'); return; }
+      if (!now && !openAt) { status('This program has no opening time listed – use “Fire now”.', 'warn'); return; }
+      if (!now && openAt - offset <= Date.now()) { status('Resident registration has already opened – use “Fire now”.', 'warn'); return; }
       status('Checking you are logged in…');
       const ls = await loginState(info.partUrl);
       if (ls === 'out') { status('You are not logged in. Log in on this site (top right), come back to this page, then Arm again.', 'err'); return; }
       const st2 = {
         phase: 'armed', partUrl: info.partUrl, landingUrl: info.landingUrl, title: info.title, openAt, offset,
-        person: person.value.trim(), practice: test.checked, armedAt: Date.now(),
+        person: person.value.trim(), armedAt: Date.now(),
       };
       tab.set(st2);
       if (now) return fire(st2);
@@ -276,9 +282,8 @@
     function schedule(s) {
       [btnArm, btnNow].forEach((b) => b.classList.add('hidden'));
       btnCancel.classList.remove('hidden');
-      [selWin, person, test].forEach((el) => { el.disabled = true; });
-      selWin.value = Object.keys(info.opens).find((k) => info.opens[k] === s.openAt) || selWin.value;
-      person.value = s.person; test.checked = s.practice;
+      person.disabled = true;
+      person.value = s.person;
       const count = root.getElementById('count');
       count.classList.remove('hidden');
       const target = () => s.openAt - s.offset + LEAD_MS;
@@ -291,10 +296,10 @@
       }, 200);
       cancelTimers.push(() => clearInterval(iv));
 
-      const ka = setInterval(() => { if (target() - Date.now() > 60000) fetch(s.landingUrl, { method: 'HEAD', credentials: 'include', cache: 'no-store' }).catch(() => {}); }, KEEPALIVE_MS);
+      const ka = setInterval(() => { if (target() - Date.now() > 60000) ping(clockUrl()).catch(() => {}); }, KEEPALIVE_MS);
       cancelTimers.push(() => clearInterval(ka));
 
-      const armedMsg = () => status(`Armed for ${fmtTime(s.openAt)}${s.practice ? ' (practice mode)' : ''}.\nKeep this tab open and in front, and the computer awake.`, document.hidden ? 'warn' : '');
+      const armedMsg = () => status(`Armed for ${fmtTime(s.openAt)}.\nKeep this tab open and in front, and the computer awake.`, document.hidden ? 'warn' : '');
       armedMsg();
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) { document.title = '⚠ Keep this tab in front!'; status('This tab is hidden – the browser may slow the timer down. Switch back to it!', 'warn'); }
@@ -306,11 +311,11 @@
       cancelTimers.push(() => fireCancel());
       if (target() - Date.now() > 50000) {
         cancelTimers.push(runAt(target() - 40000, async () => {
-          try { s.offset = await serverOffset(s.landingUrl); tab.set(s); } catch (e) {}
+          try { s.offset = await serverOffset(clockUrl()); tab.set(s); } catch (e) {}
           fireCancel(); fireCancel = runAt(target(), () => fire(s));
         }));
       }
-      cancelTimers.push(runAt(target() - 8000, () => { fetch(s.landingUrl, { method: 'HEAD', credentials: 'include', cache: 'no-store' }).catch(() => {}); }));
+      cancelTimers.push(runAt(target() - 8000, () => { ping(clockUrl()).catch(() => {}); })); // warm the connection
     }
 
     if (st && st.phase === 'armed' && st.landingUrl === info.landingUrl) schedule(st);
@@ -383,10 +388,6 @@
     }
     if (!target.box.checked) target.box.click();
     for (const m of members) if (m !== target && m.box.checked && !m.box.disabled) m.box.click();
-
-    if (st.practice) {
-      return finish(st, 'ok', `Practice mode: selected ${target.name} and stopped before Next.\nIn a real run it would click Next now.`, true);
-    }
 
     const start = Date.now();
     const next = await waitFor(() => {
